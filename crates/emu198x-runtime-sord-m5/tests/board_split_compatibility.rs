@@ -1,9 +1,9 @@
 //! Frozen pre-split v5 states and observations from ee937d475.
+use emu198x_runtime_sord_m5::{M5Runtime, Model};
 use emu198x_shell::{
     AudioPacket, AudioSink, FramePacket, FrameSink, HostIo, MachineCore, MachineError,
     NullTraceSink, StopReason,
 };
-use runtime_sord_m5::{M5Runtime, Model};
 use std::path::PathBuf;
 #[derive(Default)]
 struct Audio(Vec<u8>);
@@ -38,7 +38,7 @@ fn legacy_metadata(bytes: &[u8]) -> Vec<u8> {
         u16,
         u64,
         String,
-        Option<common_sord_m5::M5State>,
+        Option<emu198x_common_sord_m5::M5State>,
         Option<Vec<u8>>,
     ) = postcard::from_bytes(bytes).expect("current envelope");
     assert_eq!(version, 6);

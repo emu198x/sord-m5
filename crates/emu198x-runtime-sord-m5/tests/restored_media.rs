@@ -1,8 +1,8 @@
+use emu198x_runtime_sord_m5::{M5Runtime, Model};
 use emu198x_shell::{
     HostIo, MachineCore, MachineError, MediaImage, MediaKind, MediaSet, NullAudioSink,
     NullFrameSink, NullTraceSink, ResetKind,
 };
-use runtime_sord_m5::{M5Runtime, Model};
 const LIMIT: usize = 20480;
 fn runtime(model: Model) -> M5Runtime {
     let mut bios = vec![0; 8192];

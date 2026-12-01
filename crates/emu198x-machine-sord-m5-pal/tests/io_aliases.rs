@@ -6,8 +6,8 @@
 //! 0x0c/0x0e/0x0f mirrors. Primary scan provenance:
 //! https://groups.google.com/g/rc2014-z80/c/rhZaulz_lzo
 
-use common_sord_m5::M5Region;
-use machine_sord_m5_pal::SordM5;
+use emu198x_common_sord_m5::M5Region;
+use emu198x_machine_sord_m5_pal::SordM5;
 
 fn output(program: &mut Vec<u8>, port: u8, value: u8) {
     program.extend([0x3E, value, 0xD3, port]); // LD A,n; OUT (n),A

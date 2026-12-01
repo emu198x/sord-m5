@@ -16,7 +16,7 @@
 //!
 //! Run with:
 //! ```text
-//! cargo test --release -p machine-sord-m5-pal \
+//! cargo test --release -p emu198x-machine-sord-m5-pal \
 //!     --test bios_boot -- --ignored --nocapture
 //! ```
 //!
@@ -30,7 +30,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use machine_sord_m5_pal::{SordM5, VDP_INT_CTC_CHANNEL};
+use emu198x_machine_sord_m5_pal::{SordM5, VDP_INT_CTC_CHANNEL};
 
 fn bios_path() -> Option<PathBuf> {
     if let Ok(p) = env::var("EMU198X_SORD_M5_BIOS") {

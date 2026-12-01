@@ -16,7 +16,7 @@
 
 use std::path::PathBuf;
 
-use machine_sord_m5_ntsc::SordM5;
+use emu198x_machine_sord_m5_ntsc::SordM5;
 
 /// TMS9918 palette entry 15. The power-on backdrop is entry 0, which is
 /// transparent, so white cannot appear unless the firmware ran.

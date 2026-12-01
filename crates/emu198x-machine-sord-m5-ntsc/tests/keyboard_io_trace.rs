@@ -12,7 +12,7 @@
 //! Gated `#[ignore]` because the Monitor ROM is copyrighted. Run with:
 //! ```text
 //! EMU198X_SORD_M5_BIOS=/path/sord-m5.rom EMU198X_SORD_M5_CART=/path/cart.bin \
-//!   cargo test --release -p machine-sord-m5-ntsc \
+//!   cargo test --release -p emu198x-machine-sord-m5-ntsc \
 //!     --test keyboard_io_trace -- --ignored --nocapture
 //! ```
 
@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 
-use machine_sord_m5_ntsc::SordM5;
+use emu198x_machine_sord_m5_ntsc::SordM5;
 
 #[test]
 #[ignore = "FIXTURE: needs Sord M5 BIOS — run with --ignored"]

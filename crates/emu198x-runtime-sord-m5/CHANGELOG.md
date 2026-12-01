@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- First release under the `emu198x-runtime-sord-m5` name. Until now the crate was
+  `runtime-sord-m5`, versioned with the Emu198x suite and unpublished.
+
 ### Fixed
 
 - Preserve cartridges staged before BIOS loading in version-6 saves, with explicit version-5 readers retaining live media and leaving legacy empty saves empty.

@@ -123,8 +123,8 @@ pub(crate) fn decode(runtime: &mut M5Runtime, bytes: &[u8]) -> Result<(), Machin
     }
     if snapshot.machine.as_ref().is_some_and(|machine| {
         let expected = match runtime.model() {
-            crate::profiles::Model::M5Ntsc => common_sord_m5::M5Region::Ntsc,
-            crate::profiles::Model::M5Pal => common_sord_m5::M5Region::Pal,
+            crate::profiles::Model::M5Ntsc => emu198x_common_sord_m5::M5Region::Ntsc,
+            crate::profiles::Model::M5Pal => emu198x_common_sord_m5::M5Region::Pal,
         };
         machine.region() != expected
     }) {

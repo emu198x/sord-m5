@@ -1,9 +1,9 @@
 # Shared Sord M5 wiring
 
 `M5Core<B>` wires the Z80, TMS9918-family VDP, SN76489 and CTC. The two
-private machine crates bind `B` to one board at compile time. Common code
+machine crates bind `B` to one board at compile time. Common code
 cannot choose a region during construction; family selection belongs to
-`runtime-sord-m5`.
+`emu198x-runtime-sord-m5`.
 
 The live state retains the former `machine-sord-m5` serialized field order.
 Concrete board deserializers check its region, raster budget and geometry.

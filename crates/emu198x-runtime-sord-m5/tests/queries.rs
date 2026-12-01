@@ -4,8 +4,8 @@
 //! (grouped) plus leaves on the generic `query` surface. A small synthetic
 //! ROM makes the machine debuggable without an external ROM.
 
+use emu198x_runtime_sord_m5::{M5Runtime, M5SessionQueryProvider, Model};
 use emu198x_shell::SessionQueryProvider;
-use runtime_sord_m5::{M5Runtime, M5SessionQueryProvider, Model};
 
 fn loaded() -> M5Runtime {
     M5Runtime::new(Model::M5Ntsc, vec![0u8; 1024])

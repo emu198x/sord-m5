@@ -1,8 +1,8 @@
 //! Switching changes the installed television profile and ejects media atomically.
+use emu198x_runtime_sord_m5::{M5Runtime, Model, ROM_FIRMWARE_ID};
 use emu198x_shell::{
     FamilyRuntime, FirmwareImage, FirmwareSet, HeadlessSession, MachineCore, ResetKind,
 };
-use runtime_sord_m5::{M5Runtime, Model, ROM_FIRMWARE_ID};
 
 #[test]
 fn every_region_installs_its_framebuffer_and_budget_and_ejects_cartridges() {

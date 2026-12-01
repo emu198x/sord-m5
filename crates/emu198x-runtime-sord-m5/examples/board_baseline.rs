@@ -1,7 +1,7 @@
+use emu198x_runtime_sord_m5::{M5Runtime, Model};
 use emu198x_shell::{
     AudioPacket, AudioSink, HostIo, MachineCore, MachineError, NullFrameSink, NullTraceSink,
 };
-use runtime_sord_m5::{M5Runtime, Model};
 use std::{error::Error, path::PathBuf};
 #[derive(Default)]
 struct Audio(Vec<u8>);

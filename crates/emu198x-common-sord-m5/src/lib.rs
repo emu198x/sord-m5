@@ -35,7 +35,7 @@
 //!
 //! Seven active-high rows are read directly at `$30-$36`, mirrored at
 //! `$38-$3E`; there is no row-write strobe. Joystick directions occupy
-//! `$37` / `$3F`. The host key mapping is in `runtime-sord-m5::input`.
+//! `$37` / `$3F`. The host key mapping is in `emu198x-runtime-sord-m5::input`.
 //! The VDP's active-low interrupt pin feeds CTC channel 3's trigger input.
 //! The CTC supplies the Z80 IRQ and IM 2 vector; it encodes the requesting
 //! channel in vector bits 2:1. RETI releases its daisy-chain service state.

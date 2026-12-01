@@ -6,10 +6,10 @@
 //! the shared `MachineCore` surface, so it needs no firmware and runs on every
 //! push.
 
+use emu198x_runtime_sord_m5::{M5Runtime, Model};
 use emu198x_shell::{
     HostIo, MachineCore, MachineTime, NullAudioSink, NullFrameSink, NullTraceSink,
 };
-use runtime_sord_m5::{M5Runtime, Model};
 
 const MODEL: Model = Model::M5Ntsc;
 const WARMUP: u64 = 50_000;

@@ -1,9 +1,9 @@
 //! A cartridge accepted before BIOS loading must remain staged across a save.
+use emu198x_runtime_sord_m5::{M5Runtime, Model};
 use emu198x_shell::{
     HostIo, MachineCore, MediaImage, MediaKind, MediaSet, NullAudioSink, NullFrameSink,
     NullTraceSink,
 };
-use runtime_sord_m5::{M5Runtime, Model};
 
 #[test]
 fn staged_cartridges_survive_until_firmware_is_installed() {
@@ -82,7 +82,7 @@ fn original_v5_empty_saves_clear_stale_media_without_inventing_bytes() {
             u16,
             u64,
             String,
-            Option<common_sord_m5::M5State>,
+            Option<emu198x_common_sord_m5::M5State>,
         ) = postcard::from_bytes(bytes).expect("original v5");
         assert_eq!(version, 5);
         assert!(machine.is_none());
@@ -114,7 +114,7 @@ fn raw_empty_staging_survives_and_invalid_envelopes_reject_atomically() {
         u16,
         u64,
         String,
-        Option<common_sord_m5::M5State>,
+        Option<emu198x_common_sord_m5::M5State>,
         Option<Vec<u8>>,
     );
     for model in Model::ALL {

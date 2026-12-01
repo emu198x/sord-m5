@@ -1,8 +1,8 @@
 //! Family-owned dispatch; concrete machine crates cannot select another board.
 use crate::profiles::Model;
-use common_sord_m5::{Ctc, IoEvent, M5Region, M5State, NUM_KEY_ROWS, Tms9918, Z80};
-use machine_sord_m5_ntsc::SordM5 as NtscM5;
-use machine_sord_m5_pal::SordM5 as PalM5;
+use emu198x_common_sord_m5::{Ctc, IoEvent, M5Region, M5State, NUM_KEY_ROWS, Tms9918, Z80};
+use emu198x_machine_sord_m5_ntsc::SordM5 as NtscM5;
+use emu198x_machine_sord_m5_pal::SordM5 as PalM5;
 use serde::{Deserialize, Serialize};
 /// The two concrete boards served by the shared runtime.
 pub enum M5Machine {

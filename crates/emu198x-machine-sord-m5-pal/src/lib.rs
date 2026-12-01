@@ -1,6 +1,6 @@
 //! Sord M5 PAL board. Shared wiring is statically bound below.
-use common_sord_m5::{Board, M5Core, M5Region, VdpRegion};
-pub use common_sord_m5::{IoEvent, NUM_KEY_ROWS, VDP_INT_CTC_CHANNEL};
+use emu198x_common_sord_m5::{Board, M5Core, M5Region, VdpRegion};
+pub use emu198x_common_sord_m5::{IoEvent, NUM_KEY_ROWS, VDP_INT_CTC_CHANNEL};
 /// Fixed PAL board wiring; no runtime region selector.
 pub struct PalBoard;
 impl Board for PalBoard {

@@ -1,9 +1,9 @@
 //! Concrete board boundaries must reject a state from the other physical board.
-use common_sord_m5::M5State;
+use emu198x_common_sord_m5::M5State;
+use emu198x_machine_sord_m5_ntsc::SordM5 as Ntsc;
+use emu198x_machine_sord_m5_pal::SordM5 as Pal;
+use emu198x_runtime_sord_m5::{M5Runtime, Model};
 use emu198x_shell::MachineCore;
-use machine_sord_m5_ntsc::SordM5 as Ntsc;
-use machine_sord_m5_pal::SordM5 as Pal;
-use runtime_sord_m5::{M5Runtime, Model};
 
 type LegacyEnvelope = (u16, u64, String, Option<M5State>);
 
