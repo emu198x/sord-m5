@@ -1,8 +1,8 @@
 //! Sord M5 keyboard I/O-port trace — confirms which ports the Monitor ROM
 //! actually reads/writes when scanning the keyboard, so the keyboard model is
 //! grounded in the silicon's own behaviour rather than a (possibly wrong) donor
-//! map. Per `project_donor_io_map_unverified.md`: trace the boot ROM's IN/OUT,
-//! don't trust the map.
+//! map. The method is to trace the boot ROM's IN/OUT rather than trust the
+//! map.
 //!
 //! MAME's `sord/m5.cpp` reads the keyboard as direct row ports `$30`-`$36`
 //! (active-high); the donor model instead strobes a row via a `$30` write and

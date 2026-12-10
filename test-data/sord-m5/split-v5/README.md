@@ -3,7 +3,7 @@
 Captured from ee937d475890cf1013a16935f5d2502413be54f3 before changing the
 machine ownership. All ROM bytes are an original synthetic guest; no commercial
 firmware is included. `manifest.json` records complete file sizes and SHA-256.
-The capture source is `crates/runtime-sord-m5/examples/board_baseline.rs`.
+The capture source is `crates/emu198x-runtime-sord-m5/examples/board_baseline.rs`.
 
 The guest configures text video, a tone and a running CTC timer, then reads the
 keyboard/joystick into RAM. A whole-T-state partial-field state carries live
