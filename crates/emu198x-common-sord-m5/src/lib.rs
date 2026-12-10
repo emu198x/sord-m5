@@ -25,9 +25,11 @@
 //! | `$20-$2F`  | write | SN76489 PSG                             |
 //! | `$30-$3F`  | read  | Keyboard rows 0-6; joystick at index 7  |
 //!
-//! Sord BASIC-G Appendix H (page 279) lists the canonical ports. Scan
-//! provenance and the schematic interpretation are recorded in the shared
-//! primary library, `reference/by-system/sord-m5/basic-g-io-map.md`.
+//! Sord BASIC-G Appendix H (page 279) lists the canonical ports. The address
+//! decode is read from the Sord Computer System Inc. M5C-01 schematic; that
+//! interpretation is the project's own (unpublished). Both pages are scans
+//! posted by Mark T to the rc2014-z80 group on 24 July 2018
+//! (<https://groups.google.com/g/rc2014-z80/c/rhZaulz_lzo>).
 //! The `$30` expansion paging latch, `$40` printer data and `$50` cassette /
 //! status / printer control hardware are not implemented here.
 //!
