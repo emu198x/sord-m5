@@ -39,6 +39,9 @@ the Emu198x shell and keeps the version-5 save format.
 
 The crates take the monitor ROM from the caller. None ships a ROM.
 
+The runtime recognises the ROMs in MAME's `m5` and `m5p` sets by checksum, so it
+finds them in the ROM directory as zips or loose files under any name.
+
 They model the Sord M5 as the source describes it. The source does not
 distinguish chip or board revisions, and I have not checked whether any
 revision behaves differently.
