@@ -196,7 +196,7 @@ checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
 name = "emu198x-common-sord-m5"
-version = "0.48.8"
+version = "0.49.0"
 dependencies = [
  "emu198x-ti-sn76489",
  "emu198x-ti-tms9918",
@@ -210,7 +210,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-machine-sord-m5-ntsc"
-version = "0.48.8"
+version = "0.49.0"
 dependencies = [
  "emu198x-common-sord-m5",
  "emu198x-z80-cadence",
@@ -220,7 +220,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-machine-sord-m5-pal"
-version = "0.48.8"
+version = "0.49.0"
 dependencies = [
  "emu198x-common-sord-m5",
  "emu198x-z80-cadence",
@@ -230,7 +230,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-runtime-sord-m5"
-version = "0.48.8"
+version = "0.49.0"
 dependencies = [
  "emu198x-common-sord-m5",
  "emu198x-machine-sord-m5-ntsc",
