@@ -45,6 +45,18 @@ fn legacy_metadata(bytes: &[u8]) -> Vec<u8> {
     assert!(staged.is_none(), "live machine owns its cartridge");
     postcard::to_allocvec(&(5_u16, time, model, machine)).expect("legacy metadata")
 }
+// The frozen states also hold every per-channel PSG sample the old chip crate
+// kept and nobody read. emu198x-ti-sn76489 0.1.2 drops those when the audio is
+// taken, so take it from both states and compare everything that is left.
+fn without_untaken_audio(model: Model, state: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    let mut runtime = M5Runtime::blank(model);
+    runtime.restore(state).expect("saved state");
+    let machine = runtime.machine_mut().expect("machine");
+    let taken = machine.take_audio_buffer();
+    let taken = taken.iter().flat_map(|s| s.to_bits().to_le_bytes());
+    let taken = taken.collect();
+    (runtime.snapshot().expect("drained state"), taken)
+}
 fn identical(actual: &[u8], expected: &[u8], what: &str) {
     assert_eq!(actual.len(), expected.len(), "{what} length");
     let first = actual.iter().zip(expected).position(|(a, b)| a != b);
@@ -109,10 +121,10 @@ fn pre_split_v5_states_replay_identical_cpu_video_audio_and_inputs() {
         );
         identical(&pixels, &fixture(id, "pixels"), "video");
         identical(&audio.0, &fixture(id, "audio"), "audio");
-        identical(
-            &legacy_metadata(&runtime.snapshot().expect("continued state")),
-            &fixture(id, "after.state"),
-            "continued state",
-        );
+        let continued = runtime.snapshot().expect("continued state");
+        let (actual, actual_audio) = without_untaken_audio(model, &continued);
+        let (expected, expected_audio) = without_untaken_audio(model, &fixture(id, "after.state"));
+        identical(&actual_audio, &expected_audio, "continued audio");
+        identical(&actual, &expected, "continued state");
     }
 }
