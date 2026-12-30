@@ -310,10 +310,14 @@ impl<B: Board> M5Core<B> {
         }
         // The interrupt cannot change before the chips catch up.
         self.feed_interrupt_pins();
-        for half_cycle in 0..2 * quiet {
-            self.state.cpu.tick();
-            let request = self.state.cpu.bus_request();
+        let end = 2 * quiet;
+        let mut ran = 0;
+        while ran < end {
+            let left = u32::try_from(end - ran).unwrap_or(u32::MAX);
+            let (half_cycles, request) = self.state.cpu.run_to_bus(left);
+            ran += u64::from(half_cycles);
             if self.reaches_a_chip(request) {
+                let half_cycle = ran - 1;
                 self.catch_up(half_cycle / 2);
                 self.state.cadence_hc += half_cycle;
                 self.handle_bus(request);
