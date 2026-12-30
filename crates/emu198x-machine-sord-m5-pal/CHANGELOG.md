@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.2](https://github.com/emu198x/sord-m5/compare/emu198x-machine-sord-m5-pal-v0.49.1...emu198x-machine-sord-m5-pal-v0.49.2) - 2026-12-30
+
+### Performance
+
+- run the Sord M5 with 57% less processor time
+
 ## [0.49.1](https://github.com/emu198x/sord-m5/compare/emu198x-machine-sord-m5-pal-v0.49.0...emu198x-machine-sord-m5-pal-v0.49.1) - 2026-12-30
 
 ### Dependencies
