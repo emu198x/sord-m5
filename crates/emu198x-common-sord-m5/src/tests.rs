@@ -224,3 +224,168 @@ fn key_press_and_release_round_trip() {
     sys.release_key(2, 5);
     assert_eq!(sys.state.key_matrix[2] & 0b0010_0000, 0);
 }
+
+/// Run two machines through the same random program: one with
+/// [`M5Core::run_ahead`], one stepping every chip.
+#[test]
+fn running_ahead_matches_stepping_every_chip() {
+    let (mut frames, mut interrupts, mut heard) = (0, 0, 0);
+    let mut channels = [0; 4];
+    for seed in 1..=12_u64 {
+        let mut state = 0x5EED_3713 * seed;
+        let mut rng = move |n: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 20) % n
+        };
+        let (f, i, h) = if seed % 2 == 0 {
+            race::<TestNtsc>(seed, &mut rng, &mut channels)
+        } else {
+            race::<TestPal>(seed, &mut rng, &mut channels)
+        };
+        frames += f;
+        interrupts += i;
+        heard += h;
+    }
+    assert!(
+        frames > 60 && interrupts > 800 && heard > 10_000 && channels.iter().all(|&n| n > 50),
+        "too little: {frames} frames, {interrupts} interrupts, {heard} samples, {channels:?} by channel"
+    );
+}
+
+/// How much happened: frames, interrupts and samples that were not silent.
+fn race<B: Board>(
+    seed: u64,
+    rng: &mut impl FnMut(u64) -> u64,
+    channels: &mut [u64; 4],
+) -> (u32, u32, usize) {
+    let (mut frames, mut heard) = (0, 0);
+    let rom = random_rom(rng);
+    let make = || M5Core::<B>::new(rom.clone(), vec![]);
+    let (mut ahead, mut stepped) = (make(), make());
+    for turn in 0..900 {
+        let limit = [1 + rng(8), 1 + rng(300), 1 + rng(9_000)][rng(3) as usize];
+        let target = ahead.state.cpu_tstates + limit;
+        ahead.state.native_frame_ready = false;
+        stepped.state.native_frame_ready = false;
+        while ahead.state.cpu_tstates < target && !ahead.state.native_frame_ready {
+            ahead.run_ahead(target - ahead.state.cpu_tstates);
+        }
+        while stepped.state.cpu_tstates < target && !stepped.state.native_frame_ready {
+            stepped.tick_tstate();
+        }
+        let place = |m: &M5Core<B>| {
+            (
+                m.state.cpu_tstates,
+                m.state.native_frame_ready,
+                m.state.cadence_hc,
+            )
+        };
+        assert_eq!(
+            place(&ahead),
+            place(&stepped),
+            "seed {seed}, turn {turn}: where it stopped"
+        );
+        assert!(
+            postcard::to_allocvec(&ahead).expect("saves")
+                == postcard::to_allocvec(&stepped).expect("saves"),
+            "seed {seed}, turn {turn}: saved state"
+        );
+        assert!(
+            ahead.framebuffer() == stepped.framebuffer(),
+            "seed {seed}, turn {turn}: picture"
+        );
+        if stepped.state.native_frame_ready || rng(20) == 0 {
+            frames += u32::from(stepped.state.native_frame_ready);
+            let sound = stepped.take_audio_buffer();
+            assert_eq!(ahead.take_audio_buffer(), sound);
+            heard += sound.iter().filter(|&&sample| sample != 0.0).count();
+        }
+    }
+    let pc = stepped.state.cpu.regs.pc;
+    assert!(pc < 0x2000, "seed {seed} left its program: {pc:04X}");
+    for (total, count) in channels.iter_mut().zip(stepped.state.irq_acks_by_channel) {
+        *total += count;
+    }
+    let interrupts = stepped.state.irq_acks as u32;
+    (frames, interrupts, heard)
+}
+
+/// Random use of the CTC, VDP, PSG and keyboard, with delays and HALTs, under
+/// interrupts from all four CTC channels.
+fn random_rom(rng: &mut impl FnMut(u64) -> u64) -> Vec<u8> {
+    fn out(code: &mut Vec<u8>, port: u8, value: u8) {
+        code.extend([0x3E, value, 0xD3, port]); // LD A,value : OUT (port),A
+    }
+    let mut rom = vec![0; 0x2000];
+    rom[..3].copy_from_slice(&[0xC3, 0x00, 0x01]); // JP $0100
+    // LD SP,$73F0 : LD A,$1E : LD I,A : IM 2
+    let mut code = vec![0x31, 0xF0, 0x73, 0x3E, 0x1E, 0xED, 0x47, 0xED, 0x5E];
+    out(&mut code, 0x00, 0xE0); // The CTC's vectors start at $1EE0
+    for value in [0xE0, 0x81] {
+        out(&mut code, 0x11, value); // Display and VDP interrupt on
+    }
+    code.push(0xFB); // EI
+    let start = 0x100 + code.len() as u16;
+    while code.len() < 0x1A00 {
+        match rng(16) {
+            0 | 1 => out(&mut code, 0x10, rng(256) as u8), // VRAM
+            2 | 3 => {
+                // A VDP register, with its interrupt mostly on, or an address
+                let register = rng(8) as u8;
+                let value = match register {
+                    1 => [0x60, 0x60, 0x60, 0x40][rng(4) as usize] | rng(4) as u8,
+                    _ => rng(256) as u8,
+                };
+                let command = [0x80 | register, rng(0x80) as u8][rng(2) as usize];
+                out(&mut code, 0x11, value);
+                out(&mut code, 0x11, command);
+            }
+            4 | 5 => out(&mut code, 0x20, rng(256) as u8), // PSG
+            6 | 7 => {
+                let ports = [0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x30, 0x37];
+                let port = ports[rng(ports.len() as u64) as usize];
+                code.extend([0xDB, port, 0x32, rng(256) as u8, 0x70]);
+            }
+            8 => {
+                // Make sure of an interrupt, then HALT: DI : IN A,(status)
+                code.extend([0xF3, 0xDB, 0x11]);
+                out(&mut code, 0x00, 0xA5); // CTC channel 0 as a timer
+                out(&mut code, 0x00, 0xC8);
+                code.extend([0xFB, 0x76]); // EI : HALT
+            }
+            9 => code.push([0xF3, 0xFB, 0xFB][rng(3) as usize]), // DI or EI
+            10 | 11 => {
+                // A channel: timer or counter, either edge, either prescaler
+                let channel = rng(4) as u8;
+                let mode = (rng(4) as u8 * 0x20) | (rng(4) as u8 * 0x08);
+                let interrupt = if rng(4) == 0 { 0x00 } else { 0x80 };
+                out(&mut code, channel, 0x05 | mode | interrupt);
+                let constant = if channel == 3 && mode & 0x40 != 0 {
+                    1 + rng(3)
+                } else {
+                    60 + rng(196)
+                };
+                out(&mut code, channel, constant as u8);
+            }
+            12 if rng(4) == 0 => out(&mut code, rng(4) as u8, 0x03), // Stop a channel
+            // LD B,n : DJNZ
+            _ => code.extend([0x06, 1 + rng(255) as u8, 0x10, 0xFE]),
+        }
+    }
+    let [lo, hi] = start.to_le_bytes();
+    code.extend([0xC3, lo, hi]);
+    rom[0x100..0x100 + code.len()].copy_from_slice(&code);
+    // Count the interrupt, read the VDP's status and return.
+    // PUSH AF : PUSH HL : LD HL,(n) : INC HL : LD (n),HL : IN A,(status)
+    let mut handler = vec![
+        0xF5, 0xE5, 0x2A, 0x00, 0x72, 0x23, 0x22, 0x00, 0x72, 0xDB, 0x11,
+    ];
+    handler.extend([0xE1, 0xF1, 0xFB, 0xED, 0x4D]); // POP HL : POP AF : return
+    rom[0x1D00..0x1D00 + handler.len()].copy_from_slice(&handler);
+    for vector in 0..4 {
+        rom[0x1EE1 + 2 * vector] = 0x1D;
+    }
+    rom
+}
