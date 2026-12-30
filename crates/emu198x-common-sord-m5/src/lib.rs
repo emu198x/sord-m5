@@ -268,10 +268,9 @@ impl<B: Board> M5Core<B> {
     pub fn run_native_frame(&mut self) -> (u64, bool) {
         let start = self.state.cpu_tstates;
         self.state.native_frame_ready = false;
-        while !self.state.native_frame_ready
-            && self.state.cpu_tstates - start < 2 * self.state.tstates_per_frame
-        {
-            self.tick_tstate();
+        let limit = start + 2 * self.state.tstates_per_frame;
+        while !self.state.native_frame_ready && self.state.cpu_tstates < limit {
+            self.run_ahead(limit - self.state.cpu_tstates);
         }
         if self.state.native_frame_ready {
             self.state.frame_count += 1;
@@ -285,7 +284,7 @@ impl<B: Board> M5Core<B> {
     pub fn run_frame(&mut self) -> u64 {
         let target = self.state.cpu_tstates + self.state.tstates_per_frame;
         while self.state.cpu_tstates < target {
-            self.tick_tstate();
+            self.run_ahead(target - self.state.cpu_tstates);
         }
         self.state.frame_count += 1;
         self.state.tstates_per_frame
@@ -299,8 +298,80 @@ impl<B: Board> M5Core<B> {
         self.advance_tstates(1);
     }
 
-    fn handle_bus(&mut self) {
-        match self.state.cpu.bus_request() {
+    /// Advance up to `limit` T-states, and at least one: the Z80 alone until
+    /// the CTC could interrupt it or the VDP could finish a frame, or until it reaches one of them.
+    /// The chips then catch up with it. The result is the same as that many
+    /// [`Self::tick_tstate`]s.
+    fn run_ahead(&mut self, limit: u64) {
+        let quiet = self.quiet_tstates().min(limit);
+        if quiet == 0 || self.state.cadence_hc % 2 != 0 {
+            self.tick_tstate();
+            return;
+        }
+        // The interrupt cannot change before the chips catch up.
+        self.feed_interrupt_pins();
+        for half_cycle in 0..2 * quiet {
+            self.state.cpu.tick();
+            let request = self.state.cpu.bus_request();
+            if self.reaches_a_chip(request) {
+                self.catch_up(half_cycle / 2);
+                self.state.cadence_hc += half_cycle;
+                self.handle_bus(request);
+                // The rest of this T-state, as the cadence has it.
+                self.state.cadence_hc += 1;
+                if half_cycle % 2 == 0 {
+                    self.advance_halfcycles(1);
+                } else {
+                    self.tick_chips();
+                }
+                return;
+            }
+            self.handle_bus(request);
+        }
+        self.catch_up(quiet);
+        self.state.cadence_hc += 2 * quiet;
+    }
+
+    /// How many T-states can pass before the one in which the CTC could
+    /// interrupt, or the VDP could signal the CTC or finish a frame.
+    fn quiet_tstates(&self) -> u64 {
+        let dots = u64::from(self.state.vdp.quiet_dots()) + 1;
+        let phase = dots * u64::from(VDP_DOT_PHASE_DENOMINATOR) - u64::from(self.state.vdp_phase);
+        let vdp = phase.div_ceil(u64::from(VDP_DOT_PHASE_NUMERATOR)) - 1;
+        vdp.min(u64::from(self.state.ctc.quiet_clocks()))
+    }
+
+    /// Whether the Z80's bus cycle reaches the CTC or another chip: a port, an
+    /// interrupt acknowledge, or the end of a RETI, which the CTC watches for.
+    fn reaches_a_chip(&self, request: Option<BusOp>) -> bool {
+        let cpu = &self.state.cpu;
+        match request {
+            Some(BusOp::IoRead | BusOp::IoWrite | BusOp::IntAck) => true,
+            Some(BusOp::MemRead) => {
+                cpu.m1 && self.state.prev_opcode_ed && self.mem_read(cpu.addr) == 0x4D
+            }
+            Some(BusOp::MemWrite) | None => false,
+        }
+    }
+
+    /// Bring the chips up to the Z80, `tstates` ahead of them.
+    fn catch_up(&mut self, tstates: u64) {
+        let phase = u64::from(self.state.vdp_phase) + tstates * u64::from(VDP_DOT_PHASE_NUMERATOR);
+        self.state.vdp_phase = (phase % u64::from(VDP_DOT_PHASE_DENOMINATOR)) as u32;
+        let dots = phase / u64::from(VDP_DOT_PHASE_DENOMINATOR);
+        self.state.native_frame_ready |= self.state.vdp.run(dots as u32);
+        self.state.psg.run(tstates as u32);
+        // This level is already set, except at power-on, when the edge finds
+        // every channel idle.
+        self.state
+            .ctc
+            .set_trg(VDP_INT_CTC_CHANNEL, !self.state.vdp.interrupt);
+        self.state.ctc.run(tstates as u32);
+        self.state.cpu_tstates += tstates;
+    }
+
+    fn handle_bus(&mut self, request: Option<BusOp>) {
+        match request {
             Some(BusOp::MemRead) => {
                 let byte = self.mem_read(self.state.cpu.addr);
                 self.state.cpu.data_in = byte;
@@ -614,7 +685,8 @@ impl<B: Board> Z80Machine for M5Core<B> {
 
     fn tick_cpu_and_bus(&mut self) {
         self.state.cpu.tick();
-        self.handle_bus();
+        let request = self.state.cpu.bus_request();
+        self.handle_bus(request);
     }
 
     fn tick_chips(&mut self) {
