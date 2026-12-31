@@ -100,7 +100,7 @@ fn original_v5_empty_saves_clear_stale_media_without_inventing_bytes() {
         assert!(!restored.cartridge_loaded());
         assert_eq!(restored.time().get(), time);
         let current = restored.snapshot().expect("v6");
-        assert_eq!(current[0], 6);
+        assert_eq!(current[0], 7);
         restored.restore(&current).expect("v6 empty reader");
         assert_eq!(restored.snapshot().expect("empty round trip"), current);
         checked += 1;

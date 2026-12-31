@@ -23,7 +23,11 @@ use crate::runtime::M5Runtime;
 /// silently — so the version check rejects it instead.
 /// Version 6 also preserves a cartridge staged before firmware is installed.
 /// Version 5 live machines remain readable; empty v5 saves contain no media.
-const SNAPSHOT_VERSION: u16 = 6;
+/// Version 7 marks saves whose SN76489 holds its noise clock's level
+/// (emu198x/emu198x#211), in a bit that version 6 left clear. An earlier
+/// release may not be able to read it. The layout is the same, and an older
+/// save loads with the clock low.
+const SNAPSHOT_VERSION: u16 = 7;
 
 /// Borrowing envelope used during encode — avoids cloning the live machine.
 #[derive(Serialize)]
@@ -93,7 +97,7 @@ pub(crate) fn decode(runtime: &mut M5Runtime, bytes: &[u8]) -> Result<(), Machin
                 staged_cartridge: None,
             }
         }
-        SNAPSHOT_VERSION => {
+        6 | SNAPSHOT_VERSION => {
             postcard::from_bytes(bytes).map_err(|reason| MachineError::InvalidSnapshot {
                 reason: format!("decode failed: {reason}"),
             })?
@@ -101,12 +105,12 @@ pub(crate) fn decode(runtime: &mut M5Runtime, bytes: &[u8]) -> Result<(), Machin
         _ => {
             return Err(MachineError::InvalidSnapshot {
                 reason: format!(
-                    "unsupported snapshot version {version}; expected 5 or {SNAPSHOT_VERSION}"
+                    "unsupported snapshot version {version}; expected 5 to {SNAPSHOT_VERSION}"
                 ),
             });
         }
     };
-    debug_assert_eq!(snapshot.version, SNAPSHOT_VERSION);
+    debug_assert!(matches!(snapshot.version, 6 | SNAPSHOT_VERSION));
     if snapshot.machine.is_some() && snapshot.staged_cartridge.is_some() {
         return Err(MachineError::InvalidSnapshot {
             reason: "snapshot has both a live machine and a staged cartridge".to_owned(),

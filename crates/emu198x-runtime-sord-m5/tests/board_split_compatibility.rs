@@ -41,7 +41,7 @@ fn legacy_metadata(bytes: &[u8]) -> Vec<u8> {
         Option<emu198x_common_sord_m5::M5State>,
         Option<Vec<u8>>,
     ) = postcard::from_bytes(bytes).expect("current envelope");
-    assert_eq!(version, 6);
+    assert_eq!(version, 7);
     assert!(staged.is_none(), "live machine owns its cartridge");
     postcard::to_allocvec(&(5_u16, time, model, machine)).expect("legacy metadata")
 }
@@ -62,6 +62,20 @@ fn identical(actual: &[u8], expected: &[u8], what: &str) {
     let first = actual.iter().zip(expected).position(|(a, b)| a != b);
     assert!(first.is_none(), "{what} differs at {first:?}");
 }
+/// `identical`, but for the noise generator. The states were frozen when the
+/// SN76489's fixed noise rates were nearly twice too fast (emu198x/emu198x#211),
+/// so its counter, shift register and levels have moved on by a different
+/// amount since. They are saved side by side, in five bytes at most.
+fn identical_but_noise(actual: &[u8], expected: &[u8], what: &str) {
+    let same = |(a, b): &(&u8, &u8)| a == b;
+    let before = actual.iter().zip(expected).take_while(same).count();
+    let after = (actual[before..].iter().rev())
+        .zip(expected[before..].iter().rev())
+        .take_while(same)
+        .count();
+    let changed = actual.len().max(expected.len()) - before - after;
+    assert!(changed <= 5, "{what}: {changed} bytes differ from {before}");
+}
 #[test]
 fn pre_split_v5_states_replay_identical_cpu_video_audio_and_inputs() {
     for model in Model::ALL {
@@ -70,7 +84,7 @@ fn pre_split_v5_states_replay_identical_cpu_video_audio_and_inputs() {
         let mut runtime = M5Runtime::blank(model);
         runtime.restore(&initial).expect("v5 restore");
         identical(
-            &legacy_metadata(&runtime.snapshot().expect("v6 encode")),
+            &legacy_metadata(&runtime.snapshot().expect("current encode")),
             &initial,
             "initial state",
         );
@@ -125,6 +139,25 @@ fn pre_split_v5_states_replay_identical_cpu_video_audio_and_inputs() {
         let (actual, actual_audio) = without_untaken_audio(model, &continued);
         let (expected, expected_audio) = without_untaken_audio(model, &fixture(id, "after.state"));
         identical(&actual_audio, &expected_audio, "continued audio");
-        identical(&actual, &expected, "continued state");
+        identical_but_noise(&actual, &expected, "continued state");
+    }
+}
+
+/// Version 6 wrote a live machine as version 5 did, then said that no
+/// cartridge was staged.
+#[test]
+fn a_version_6_save_restores_what_version_5_held() {
+    for model in Model::ALL {
+        let v5 = fixture(model.model_id(), "state");
+        let mut v6 = v5.clone();
+        v6[0] = 6;
+        v6.push(0);
+        let resaved = [v5, v6].map(|save| {
+            let mut runtime = M5Runtime::blank(model);
+            runtime.restore(&save).expect("older save");
+            runtime.snapshot().expect("current save")
+        });
+        assert_eq!(resaved[0][0], 7);
+        assert!(resaved[0] == resaved[1], "{}", model.model_id());
     }
 }
